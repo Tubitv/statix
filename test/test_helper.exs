@@ -7,10 +7,13 @@ defmodule Statix.TestCase do
 
   using options do
     port = Keyword.get(options, :port, 8125)
+    family = Keyword.get(options, :family, :inet)
 
     quote do
       setup_all do
-        {:ok, _} = Statix.TestServer.start_link(unquote(port), __MODULE__.Server)
+        {:ok, _} =
+          Statix.TestServer.start_link(unquote(port), __MODULE__.Server, unquote(family))
+
         :ok
       end
 

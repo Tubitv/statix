@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.4.2
+
+* Added IPv6 support: a host that resolves only to an IPv6 address now gets an IPv6 socket instead of raising. Hosts with an IPv4 address keep using IPv4.
+
+## v1.4.1
+
 * Fixed prefix building when connect options provided.
 
 ## v1.4.0

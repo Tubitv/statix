@@ -15,7 +15,7 @@ defmodule Statix.Conn do
   end
 
   def new(host, port, prefix) when is_list(host) or is_tuple(host) do
-    case :inet.getaddr(host, :inet) do
+    case getaddr(host) do
       {:ok, address} ->
         %__MODULE__{address: address, port: port, prefix: prefix}
 
@@ -27,8 +27,8 @@ defmodule Statix.Conn do
     end
   end
 
-  def open(%__MODULE__{} = conn) do
-    {:ok, sock} = :gen_udp.open(0, active: false)
+  def open(%__MODULE__{address: address} = conn) do
+    {:ok, sock} = :gen_udp.open(0, [family(address), active: false])
     %__MODULE__{conn | sock: sock}
   end
 
@@ -56,7 +56,8 @@ defmodule Statix.Conn do
     # The check below was implemented for backwards compatibility to avoid a performance issue on
     # OTP on versiones older than 26. If the OTP version is 26 or above, we use gen_udp.send/4. If
     # the version is older than that, we use the existing performance issue workaround.
-    if @otp_gte_26 do
+    # IPv6 always uses gen_udp.send/4: the workaround's packet header is IPv4-only.
+    if @otp_gte_26 or family(address) == :inet6 do
       if sock do
         :gen_udp.send(sock, address, port, packet)
       else
@@ -79,4 +80,12 @@ defmodule Statix.Conn do
       end
     end
   end
+
+  # IPv4 first, so hosts that resolve to both families keep the IPv4 behaviour.
+  defp getaddr(host) do
+    with {:error, _} <- :inet.getaddr(host, :inet), do: :inet.getaddr(host, :inet6)
+  end
+
+  defp family(address) when tuple_size(address) == 8, do: :inet6
+  defp family(_address), do: :inet
 end

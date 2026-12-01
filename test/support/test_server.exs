@@ -1,13 +1,13 @@
 defmodule Statix.TestServer do
   use GenServer
 
-  def start_link(port, test_module) do
-    GenServer.start_link(__MODULE__, port, name: test_module)
+  def start_link(port, test_module, family \\ :inet) do
+    GenServer.start_link(__MODULE__, {port, family}, name: test_module)
   end
 
   @impl true
-  def init(port) do
-    {:ok, socket} = :gen_udp.open(port, [:binary, active: true])
+  def init({port, family}) do
+    {:ok, socket} = :gen_udp.open(port, [family, :binary, active: true])
     Process.flag(:trap_exit, true)
     {:ok, %{socket: socket, test: nil}}
   end
